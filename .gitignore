@@ -1,0 +1,12 @@
+build/
+install/
+log/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.log
+*.bag
+ranger_ros2/
+ros_gz/
+ugv_sdk/
