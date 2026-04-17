@@ -11,7 +11,8 @@ class PoseToTF(Node):
     def __init__(self):
         super().__init__('pose_to_tf')
 
-        self.declare_parameter('use_sim_time', True)
+        if not self.has_parameter('use_sim_time'):
+              self.declare_parameter('use_sim_time', True)
 
         self.br = TransformBroadcaster(self)
 

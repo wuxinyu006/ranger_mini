@@ -1,0 +1,28 @@
+# 编译产物
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+
+# 临时文件
+*~
+*.swp
+*.swo
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# 日志文件
+*.log
+
+# Gazebo 运行时生成的文件
+*.sdf.backup
+*.world.backup

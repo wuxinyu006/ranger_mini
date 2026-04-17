@@ -13,7 +13,7 @@
     <visual>
       <origin xyz="0 0 0.0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/ranger_base.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/ranger_base.dae" scale="1000 1000 1000"/>
       </geometry>
       <material name="base_color">
         <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
@@ -39,7 +39,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/steering_wheel.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/steering_wheel.dae" scale="10 10 10"/>
       </geometry>
       <material name="wheel_color_fr_steer">
         <color rgba="0.79216 0.81961 0.93333 1" />
@@ -70,7 +70,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="3.14 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/wheel_v3.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/wheel_v3.dae" scale="10 10 10"/>
       </geometry>
     </visual>
     <collision>
@@ -100,7 +100,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 3.14" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/steering_wheel.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/steering_wheel.dae" scale="10 10 10"/>
       </geometry>
       <material name="wheel_color_fl_steer">
         <color rgba="0.79216 0.81961 0.93333 1" />
@@ -131,7 +131,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/wheel_v3.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/wheel_v3.dae" scale="10 10 10"/>
       </geometry>
     </visual>
     <collision>
@@ -161,7 +161,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 3.14" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/steering_wheel.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/steering_wheel.dae" scale="10 10 10"/>
       </geometry>
       <material name="wheel_color_rl_steer">
         <color rgba="0.79216 0.81961 0.93333 1" />
@@ -192,7 +192,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/wheel_v3.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/wheel_v3.dae" scale="10 10 10"/>
       </geometry>
     </visual>
     <collision>
@@ -222,7 +222,7 @@
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/steering_wheel.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/steering_wheel.dae" scale="10 10 10"/>
       </geometry>
     </visual>
     <collision>
@@ -234,7 +234,7 @@
   </link>
 
   <joint name="rr_steering_joint" type="revolute">
-    <origin xyz="-0.23 -0.206 -0.1" rpy="0 0 0" />
+    <origin xyz="-0.25 -0.19 -0.1" rpy="0 0 0" />
     <parent link="base_link"/>
     <child link="rr_steering_wheel_link"/>
     <axis xyz="0 0 -1" />
@@ -250,7 +250,7 @@
     <visual>
       <origin xyz="0.0 0.0 0.0" rpy="3.14 0 0" />
       <geometry>
-        <mesh filename="package://ranger_mini_v3/meshes/wheel_v3.dae" scale="1 1 1"/>
+        <mesh filename="package://ranger_mini_v3_gazebo/meshes/wheel_v3.dae" scale="10 10 10"/>
       </geometry>
     </visual>
     <collision>
