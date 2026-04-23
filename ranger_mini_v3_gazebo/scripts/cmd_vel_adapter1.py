@@ -12,10 +12,10 @@ class CmdVelAdapter(Node):
     def __init__(self):
         super().__init__('cmd_vel_adapter')
 
-        self.declare_parameter('wheelbase', 0.50)     # 前后轴距
-        self.declare_parameter('track_width', 0.38)   # 左右轮距
+        self.declare_parameter('wheelbase', 0.50)
+        self.declare_parameter('track_width', 0.38)
         self.declare_parameter('wheel_radius', 0.10)
-        self.declare_parameter('max_steer', 1.2)
+        self.declare_parameter('max_steer', 0.60)
 
         self.wheelbase = float(self.get_parameter('wheelbase').value)
         self.track_width = float(self.get_parameter('track_width').value)
@@ -40,7 +40,6 @@ class CmdVelAdapter(Node):
             10
         )
 
-        # 四个轮子相对 base_link 的位置
         lx = self.wheelbase / 2.0
         ly = self.track_width / 2.0
 
@@ -51,27 +50,15 @@ class CmdVelAdapter(Node):
             'rr': (-lx, -ly),
         }
 
-        self.get_logger().info('cmd_vel_adapter started')
+        self.get_logger().info(
+            f'cmd_vel_adapter started '
+            f'(wheelbase={self.wheelbase}, track_width={self.track_width}, '
+            f'wheel_radius={self.wheel_radius}, max_steer={self.max_steer})'
+        )
 
-    def normalize_steer_and_speed(self, angle: float, speed: float):
-        """
-        把转角限制到 [-pi/2, pi/2] 左右。
-        如果超过这个范围，就把轮速取反，相当于轮子反着滚。
-        """
-        while angle > math.pi:
-            angle -= 2.0 * math.pi
-        while angle < -math.pi:
-            angle += 2.0 * math.pi
-
-        if angle > math.pi / 2.0:
-            angle -= math.pi
-            speed = -speed
-        elif angle < -math.pi / 2.0:
-            angle += math.pi
-            speed = -speed
-
-        angle = max(min(angle, self.max_steer), -self.max_steer)
-        return angle, speed
+    @staticmethod
+    def clamp(value: float, low: float, high: float) -> float:
+        return max(min(value, high), low)
 
     def cmd_callback(self, msg: Twist):
         vx_cmd = msg.linear.x
@@ -83,25 +70,17 @@ class CmdVelAdapter(Node):
         for name in ['fl', 'fr', 'rl', 'rr']:
             x, y = self.wheel_positions[name]
 
-            # 轮子接触点在车体坐标系下的期望速度
-            # v_point = v_body + omega x r
-            # 2D 情况：
-            # vx_i = vx - wz * y
-            # vy_i =      wz * x
             vx_i = vx_cmd - wz_cmd * y
-            vy_i = wz_cmd * x
 
-            speed_linear = math.hypot(vx_i, vy_i)
             angle = 0.0
+            if abs(vx_i) > 1e-6 or abs(wz_cmd) > 1e-6:
+                angle = math.atan2(wz_cmd * x, max(abs(vx_i), 1e-6))
+                if vx_i < 0.0:
+                    angle = -angle
 
-            if speed_linear > 1e-6:
-                angle = math.atan2(vy_i, vx_i)
+            angle = self.clamp(angle, -self.max_steer, self.max_steer)
 
-            wheel_speed = 0.0
-            if abs(self.wheel_radius) > 1e-6:
-                wheel_speed = speed_linear / self.wheel_radius
-
-            angle, wheel_speed = self.normalize_steer_and_speed(angle, wheel_speed)
+            wheel_speed = vx_i / self.wheel_radius
 
             steer_angles.append(angle)
             wheel_speeds.append(wheel_speed)
@@ -117,7 +96,8 @@ class CmdVelAdapter(Node):
 
         self.get_logger().info(
             f'cmd_vel vx={vx_cmd:.3f}, wz={wz_cmd:.3f} | '
-            f'steer={steer_angles} | wheel={wheel_speeds}'
+            f'steer={[round(a, 3) for a in steer_angles]} | '
+            f'wheel={[round(w, 3) for w in wheel_speeds]}'
         )
 
 
@@ -130,7 +110,8 @@ def main(args=None):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

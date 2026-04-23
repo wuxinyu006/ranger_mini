@@ -10,3 +10,4 @@ __pycache__/
 ranger_ros2/
 ros_gz/
 ugv_sdk/
+ranger_mini_v3_gazebo/maps/map_database.db

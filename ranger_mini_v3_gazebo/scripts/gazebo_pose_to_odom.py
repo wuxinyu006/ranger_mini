@@ -20,7 +20,7 @@ class GazeboPoseToOdom(Node):
     def __init__(self):
         super().__init__('gazebo_pose_to_odom')
 
-        self.declare_parameter('pose_topic', '/world/empty/dynamic_pose/info')
+        self.declare_parameter('pose_topic', '/world/default/dynamic_pose/info')
         self.declare_parameter('odom_topic', '/odom')
         self.declare_parameter('odom_frame', 'odom')
         self.declare_parameter('base_frame', 'base_link')
@@ -51,18 +51,17 @@ class GazeboPoseToOdom(Node):
         self.last_yaw = None
         self.last_time = None
         self.total_distance = 0.0
+
         self.last_print_time = self.get_clock().now()
+        self.last_printed_x = None
+        self.last_printed_y = None
+        self.last_printed_yaw = None
+        self.last_printed_distance = None
 
-        self.get_logger().info('gazebo_pose_to_odom started')
+        self.motion_threshold = 0.01
+        self.silent_print_interval = 8.0
 
-    def match_model_pose(self, child_frame_id: str) -> bool:
-        if child_frame_id == self.model_frame:
-            return True
-        if child_frame_id.endswith('/' + self.model_frame):
-            return True
-        if child_frame_id.endswith('::' + self.model_frame):
-            return True
-        return False
+        self.get_logger().info('gazebo_pose_to_odom started (with smart logging)')
 
     def pose_callback(self, msg: TFMessage):
         target_tf = None
@@ -74,7 +73,10 @@ class GazeboPoseToOdom(Node):
         if target_tf is None:
             return
 
+        # 不直接使用 target_tf.header.stamp
+        # 这路 Gazebo 动态位姿桥接过来的 stamp 可能是 0，RTAB-Map 会一直报 only time 0.000000
         now = self.get_clock().now()
+        stamp = now.to_msg()
         current_time = now.nanoseconds / 1e9
 
         x = target_tf.transform.translation.x
@@ -111,7 +113,7 @@ class GazeboPoseToOdom(Node):
                 wz = dyaw / dt
 
         odom_msg = Odometry()
-        odom_msg.header.stamp = now.to_msg()
+        odom_msg.header.stamp = stamp
         odom_msg.header.frame_id = self.odom_frame
         odom_msg.child_frame_id = self.base_frame
 
@@ -130,38 +132,86 @@ class GazeboPoseToOdom(Node):
         self.odom_pub.publish(odom_msg)
 
         if self.publish_tf:
-            tf = TransformStamped()
-            tf.header.stamp = now.to_msg()
-            tf.header.frame_id = self.odom_frame
-            tf.child_frame_id = self.base_frame
-            tf.transform.translation.x = x
-            tf.transform.translation.y = y
-            tf.transform.translation.z = z
-            tf.transform.rotation.x = qx
-            tf.transform.rotation.y = qy
-            tf.transform.rotation.z = qz
-            tf.transform.rotation.w = qw
-            self.tf_broadcaster.sendTransform(tf)
+            tf_msg = TransformStamped()
+            tf_msg.header.stamp = stamp
+            tf_msg.header.frame_id = self.odom_frame
+            tf_msg.child_frame_id = self.base_frame
+            tf_msg.transform.translation.x = x
+            tf_msg.transform.translation.y = y
+            tf_msg.transform.translation.z = z
+            tf_msg.transform.rotation.x = qx
+            tf_msg.transform.rotation.y = qy
+            tf_msg.transform.rotation.z = qz
+            tf_msg.transform.rotation.w = qw
+            self.tf_broadcaster.sendTransform(tf_msg)
 
         if self.print_distance:
-            if (now - self.last_print_time).nanoseconds / 1e9 > 1.0:
-                self.get_logger().info(
-                    f'total_distance = {self.total_distance:.3f} m, '
-                    f'pose = ({x:.3f}, {y:.3f}), yaw = {yaw:.3f} rad'
-                )
-                self.last_print_time = now
+            self._smart_log(x, y, yaw)
 
         self.last_x = x
         self.last_y = y
         self.last_yaw = yaw
         self.last_time = current_time
 
+    def _smart_log(self, x, y, yaw):
+        now = self.get_clock().now()
+
+        if self.last_printed_x is None:
+            self._print_status(x, y, yaw)
+            self._update_log_state(now, x, y, yaw)
+            return
+
+        dx = abs(x - self.last_printed_x)
+        dy = abs(y - self.last_printed_y)
+        dyaw = abs(yaw - self.last_printed_yaw)
+        dyaw = min(dyaw, 2 * math.pi - dyaw)
+        ddist = abs(self.total_distance - self.last_printed_distance)
+
+        moved = (
+            dx > self.motion_threshold or
+            dy > self.motion_threshold or
+            dyaw > self.motion_threshold or
+            ddist > self.motion_threshold
+        )
+
+        dt = (now - self.last_print_time).nanoseconds / 1e9
+
+        if moved:
+            self._print_status(x, y, yaw)
+            self._update_log_state(now, x, y, yaw)
+        elif dt >= self.silent_print_interval:
+            self.get_logger().info(
+                f'[stationary] total_distance = {self.total_distance:.3f} m, '
+                f'pose = ({x:.3f}, {y:.3f}), yaw = {yaw:.3f} rad'
+            )
+            self._update_log_state(now, x, y, yaw)
+
+    def _print_status(self, x, y, yaw):
+        self.get_logger().info(
+            f'total_distance = {self.total_distance:.3f} m, '
+            f'pose = ({x:.3f}, {y:.3f}), yaw = {yaw:.3f} rad'
+        )
+
+    def _update_log_state(self, now, x, y, yaw):
+        self.last_print_time = now
+        self.last_printed_x = x
+        self.last_printed_y = y
+        self.last_printed_yaw = yaw
+        self.last_printed_distance = self.total_distance
+
 
 def main(args=None):
     rclpy.init(args=args)
     node = GazeboPoseToOdom()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
 if __name__ == '__main__':
     main()

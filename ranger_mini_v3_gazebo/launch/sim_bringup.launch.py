@@ -8,12 +8,19 @@ from launch.substitutions import Command
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+
 def generate_launch_description():
     pkg_path = get_package_share_directory('ranger_mini_v3_gazebo')
-    xacro_file = os.path.join(pkg_path, 'xacro', 'ranger_mini_gazebo.ros2.xacro')
 
-    # 注意：这里取 share 的上一级
+    xacro_file = os.path.join(pkg_path, 'xacro', 'ranger_mini_gazebo.ros2.xacro')
+    world_file = os.path.join(pkg_path, 'world', 'nav_test.world')
+
     gz_resource_root = os.path.dirname(pkg_path)
+
+    set_software_gl = SetEnvironmentVariable(
+        name='LIBGL_ALWAYS_SOFTWARE',
+        value='1'
+    )
 
     set_gz_resource_path = SetEnvironmentVariable(
         name='GZ_SIM_RESOURCE_PATH',
@@ -37,14 +44,16 @@ def generate_launch_description():
     )
 
     gz_sim = ExecuteProcess(
-        cmd=['ign', 'gazebo', '-r', 'empty.sdf'],
+        cmd=['ign', 'gazebo', '-r', world_file],
         output='screen',
     )
 
     clock_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'
+        ],
         output='screen',
     )
 
@@ -52,7 +61,7 @@ def generate_launch_description():
         package='ros_gz_bridge',
         executable='parameter_bridge',
         arguments=[
-            '/world/empty/dynamic_pose/info@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'
+            '/world/default/dynamic_pose/info@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'
         ],
         output='screen',
     )
@@ -64,7 +73,7 @@ def generate_launch_description():
         output='screen',
         parameters=[
             {'use_sim_time': True},
-            {'pose_topic': '/world/empty/dynamic_pose/info'},
+            {'pose_topic': '/world/default/dynamic_pose/info'},
             {'odom_topic': '/odom'},
             {'odom_frame': 'odom'},
             {'base_frame': 'base_link'},
@@ -130,14 +139,69 @@ def generate_launch_description():
         ],
     )
 
+    lidar_scan_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/lidar/points@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'
+        ],
+        remappings=[
+            ('/lidar/points', '/scan_raw')
+        ],
+        output='screen',
+    )
+
+    lidar_pointcloud_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/lidar/points/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked'
+        ],
+        remappings=[
+            ('/lidar/points/points', '/points_raw')
+        ],
+        output='screen',
+    )
+
+    laserscan_frame_fixer_node = Node(
+        package='ranger_mini_v3_gazebo',
+        executable='laserscan_frame_fixer.py',
+        name='laserscan_frame_fixer',
+        output='screen',
+        parameters=[
+            {'use_sim_time': True},
+            {'input_topic': '/scan_raw'},
+            {'output_topic': '/scan'},
+            {'target_frame': 'lidar_link'},
+        ],
+    )
+
+    pointcloud_frame_fixer_node = Node(
+        package='ranger_mini_v3_gazebo',
+        executable='pointcloud_frame_fixer.py',
+        name='pointcloud_frame_fixer',
+        output='screen',
+        parameters=[
+            {'use_sim_time': True},
+            {'input_topic': '/points_raw'},
+            {'output_topic': '/points'},
+            {'target_frame': 'lidar_link'},
+        ],
+    )
+
     return LaunchDescription([
-        set_gz_resource_path,   # 这一行一定要加
-        robot_state_publisher_node,
+        set_software_gl,
+        set_gz_resource_path,
         gz_sim,
         clock_bridge,
+        robot_state_publisher_node,
         pose_bridge_raw,
         gazebo_pose_to_odom_node,
         cmd_vel_adapter_node,
+        lidar_scan_bridge,
+        lidar_pointcloud_bridge,
+        laserscan_frame_fixer_node,
+        pointcloud_frame_fixer_node,
         delayed_spawn,
         delayed_controller_start,
     ])

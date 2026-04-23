@@ -28,7 +28,56 @@
   </link>
 
   <!-- ========================= -->
-  <!-- Front Right Steering      -->
+  <!-- Airy lidar body mount    -->
+  <!-- ========================= -->
+  <link name="airy_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.24"/>
+      <inertia ixx="0.00012" ixy="0.0" ixz="0.0" iyy="0.00012" iyz="0.0" izz="0.00012"/>
+    </inertial>
+
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.03" length="0.063"/>
+      </geometry>
+      <material name="airy_shell">
+        <color rgba="0.08 0.08 0.08 1.0"/>
+      </material>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.03" length="0.063"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="airy_joint" type="fixed">
+    <origin xyz="0 0 0.18" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="airy_link"/>
+  </joint>
+
+  <!-- Dedicated lidar frame -->
+  <link name="lidar_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.001"/>
+      <inertia ixx="1e-6" ixy="0.0" ixz="0.0" iyy="1e-6" iyz="0.0" izz="1e-6"/>
+    </inertial>
+  </link>
+
+  <joint name="lidar_joint" type="fixed">
+    <origin xyz="0 0 0.0" rpy="0 0 0"/>
+    <parent link="airy_link"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <!-- ========================= -->
+  <!-- Front Right Steering     -->
   <!-- ========================= -->
   <link name="fr_steering_wheel_link">
     <inertial>
@@ -85,11 +134,11 @@
     <origin xyz="0.0 0.0 -0.12" rpy="0 0 0" />
     <parent link="fr_steering_wheel_link"/>
     <child link="fr_wheel_link"/>
-    <axis xyz="0 1 0" />
+    <axis xyz="0 -1 0" />
   </joint>
 
   <!-- ========================= -->
-  <!-- Front Left Steering       -->
+  <!-- Front Left Steering      -->
   <!-- ========================= -->
   <link name="fl_steering_wheel_link">
     <inertial>
@@ -150,7 +199,7 @@
   </joint>
 
   <!-- ========================= -->
-  <!-- Rear Left Steering        -->
+  <!-- Rear Left Steering       -->
   <!-- ========================= -->
   <link name="rl_steering_wheel_link">
     <inertial>
@@ -211,7 +260,7 @@
   </joint>
 
   <!-- ========================= -->
-  <!-- Rear Right Steering       -->
+  <!-- Rear Right Steering      -->
   <!-- ========================= -->
   <link name="rr_steering_wheel_link">
     <inertial>
@@ -265,11 +314,11 @@
     <origin xyz="0.0 0.0 -0.12" rpy="0 0 0" />
     <parent link="rr_steering_wheel_link"/>
     <child link="rr_wheel_link"/>
-    <axis xyz="0 1 0" />
+    <axis xyz="0 -1 0" />
   </joint>
 
   <!-- ========================= -->
-  <!-- ros2_control for Gazebo   -->
+  <!-- ros2_control for Gazebo  -->
   <!-- ========================= -->
   <ros2_control name="GazeboSimSystem" type="system">
     <hardware>
@@ -326,7 +375,7 @@
   </ros2_control>
 
   <!-- ========================= -->
-  <!-- Gazebo plugin             -->
+  <!-- Gazebo ros2_control      -->
   <!-- ========================= -->
   <gazebo>
     <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
@@ -335,6 +384,43 @@
       <parameters>$(find ranger_mini_v3_gazebo)/config/ranger_mini_v3_controllers.yaml</parameters>
       <controller_manager_name>controller_manager</controller_manager_name>
     </plugin>
+  </gazebo>
+
+  <!-- ========================= -->
+  <!-- 3D lidar on lidar_link   -->
+  <!-- ========================= -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <visualize>true</visualize>
+      <topic>/lidar/points</topic>
+      <frame_id>lidar_link</frame_id>
+      <pose>0 0 0 0 0 0</pose>
+
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>16</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.2</min_angle>
+            <max_angle>0.2</max_angle>
+          </vertical>
+        </scan>
+
+        <range>
+          <min>0.1</min>
+          <max>60.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
   </gazebo>
 
 </robot>
