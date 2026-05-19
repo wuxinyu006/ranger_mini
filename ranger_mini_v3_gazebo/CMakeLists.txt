@@ -22,6 +22,12 @@ install(PROGRAMS
   scripts/laserscan_frame_fixer.py
   scripts/map_relay.py
   scripts/pointcloud_frame_fixer.py
+  scripts/battery_fix_node.py
+  scripts/save_goal_by_joy.py
+  scripts/navigate_with_waypoints.py
+  scripts/colorizer_node.py
+  scripts/goal_pose_to_nav2.py
+  scripts/fix_camera_info.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -28,7 +28,7 @@ def generate_launch_description():
                 output='screen',
                 parameters=[
                     {'use_sim_time': True},
-                    {'scan_topic': '/scan'},
+                    {'scan_topic': '/scan_raw'},
                     {'base_frame': 'base_link'},
                     {'odom_frame': 'odom'},
                     {'map_frame': 'map'},

@@ -94,6 +94,15 @@ def generate_launch_description():
                     ('odom', '/odom'),
                 ],
             ),
+            Node(
+                 package='pointcloud_colorizer',
+                 executable='colorizer',
+                 name='pointcloud_colorizer',
+                 output='screen',
+                 parameters=[{
+                     'use_sim_time': True
+                }],
+            ) 
         ]
     )
 

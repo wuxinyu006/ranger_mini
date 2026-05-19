@@ -12,10 +12,10 @@ class CmdVelAdapter(Node):
     def __init__(self):
         super().__init__('cmd_vel_adapter')
 
-        self.declare_parameter('wheelbase', 0.50)
-        self.declare_parameter('track_width', 0.38)
-        self.declare_parameter('wheel_radius', 0.10)
-        self.declare_parameter('max_steer', 0.60)
+        self.declare_parameter('wheelbase', 0.50)                    #轴距
+        self.declare_parameter('track_width', 0.38)                  #轮距
+        self.declare_parameter('wheel_radius', 0.10)                 #轮半径
+        self.declare_parameter('max_steer', 0.60)                    #最大转向角 34.4
 
         self.wheelbase = float(self.get_parameter('wheelbase').value)
         self.track_width = float(self.get_parameter('track_width').value)

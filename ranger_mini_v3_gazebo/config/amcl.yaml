@@ -6,7 +6,7 @@ amcl:
     odom_frame_id: "odom"
     global_frame_id: "map"
 
-    scan_topic: /scan
+    scan_topic: /scan_raw
     tf_broadcast: true
 
     min_particles: 500
@@ -37,6 +37,6 @@ amcl:
     alpha4: 0.2
     alpha5: 0.2
 
-    set_initial_pose: false
-    always_reset_initial_pose: false
+    set_initial_pose: true
+    always_reset_initial_pose: true
     first_map_only: false

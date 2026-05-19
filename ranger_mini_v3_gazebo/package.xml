@@ -25,6 +25,10 @@
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>forward_command_controller</exec_depend>
+  <exec_depend>tf_transformations</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>sensor_msgs_py</exec_depend>
   <!-- 网格与 package://ranger_mini_v3 资源；若该包尚未迁移为 ament，请同步将 ranger_mini_v3 改为 ROS 2 包 -->
   <exec_depend>ranger_mini_v3</exec_depend>
 

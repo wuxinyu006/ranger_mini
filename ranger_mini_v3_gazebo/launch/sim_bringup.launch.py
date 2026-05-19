@@ -15,21 +15,28 @@ def generate_launch_description():
     xacro_file = os.path.join(pkg_path, 'xacro', 'ranger_mini_gazebo.ros2.xacro')
     world_file = os.path.join(pkg_path, 'world', 'nav_test.world')
 
-    gz_resource_root = os.path.dirname(pkg_path)
-
     set_software_gl = SetEnvironmentVariable(
         name='LIBGL_ALWAYS_SOFTWARE',
         value='1'
     )
 
+    # 关键：让 Gazebo 能找到 model://ranger_mini_v3_gazebo/meshes/xxx.dae
     set_gz_resource_path = SetEnvironmentVariable(
         name='GZ_SIM_RESOURCE_PATH',
-        value=gz_resource_root + ':' + os.environ.get('GZ_SIM_RESOURCE_PATH', '')
+        value=
+            os.path.dirname(pkg_path) + ':' +
+            pkg_path + ':' +
+            os.environ.get('GZ_SIM_RESOURCE_PATH', '')
     )
 
     robot_description = ParameterValue(
-        Command(['xacro', ' ', xacro_file]),
+        Command(['xacro ', xacro_file]),
         value_type=str,
+    )
+
+    gz_sim = ExecuteProcess(
+        cmd=['ign', 'gazebo', '-r', world_file],
+        output='screen',
     )
 
     robot_state_publisher_node = Node(
@@ -41,11 +48,6 @@ def generate_launch_description():
             {'robot_description': robot_description},
             {'use_sim_time': True},
         ],
-    )
-
-    gz_sim = ExecuteProcess(
-        cmd=['ign', 'gazebo', '-r', world_file],
-        output='screen',
     )
 
     clock_bridge = Node(
@@ -62,6 +64,43 @@ def generate_launch_description():
         executable='parameter_bridge',
         arguments=[
             '/world/default/dynamic_pose/info@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'
+        ],
+        output='screen',
+    )
+
+    lidar_scan_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/lidar/points@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'
+        ],
+        remappings=[
+            ('/lidar/points', '/scan_raw')
+        ],
+        output='screen',
+    )
+
+    lidar_pointcloud_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/lidar/points/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked'
+        ],
+        remappings=[
+            ('/lidar/points/points', '/points_raw')
+        ],
+        output='screen',
+    )
+
+    static_lidar_tf = Node(
+        package='tf2_ros',
+        executable='static_transform_publisher',
+        name='lidar_raw_frame_tf',
+        arguments=[
+            '0', '0', '0',
+            '0', '0', '0',
+            'lidar_link',
+            'ranger_mini_v3/base_link/lidar'
         ],
         output='screen',
     )
@@ -85,15 +124,40 @@ def generate_launch_description():
 
     cmd_vel_adapter_node = Node(
         package='ranger_mini_v3_gazebo',
-        executable='cmd_vel_adapter1.py',
+        executable='cmd_vel_adapter.py',
         name='cmd_vel_adapter',
         output='screen',
         parameters=[
             {'use_sim_time': True},
             {'wheelbase': 0.50},
-            {'track_width': 0.38},
             {'wheel_radius': 0.10},
-            {'max_steer': 1.2},
+            {'max_steer': 0.30},
+        ],
+    )
+
+    laserscan_frame_fixer_node = Node(
+        package='ranger_mini_v3_gazebo',
+        executable='laserscan_frame_fixer.py',
+        name='laserscan_frame_fixer',
+        output='screen',
+        parameters=[
+            {'use_sim_time': True},
+            {'input_topic': '/scan_raw'},
+            {'output_topic': '/scan'},
+            {'target_frame': 'lidar_link'},
+        ],
+    )
+
+    pointcloud_frame_fixer_node = Node(
+        package='ranger_mini_v3_gazebo',
+        executable='pointcloud_frame_fixer.py',
+        name='pointcloud_frame_fixer',
+        output='screen',
+        parameters=[
+            {'use_sim_time': True},
+            {'input_topic': '/points_raw'},
+            {'output_topic': '/points'},
+            {'target_frame': 'lidar_link'},
         ],
     )
 
@@ -139,69 +203,26 @@ def generate_launch_description():
         ],
     )
 
-    lidar_scan_bridge = Node(
-        package='ros_gz_bridge',
-        executable='parameter_bridge',
-        arguments=[
-            '/lidar/points@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'
-        ],
-        remappings=[
-            ('/lidar/points', '/scan_raw')
-        ],
-        output='screen',
-    )
-
-    lidar_pointcloud_bridge = Node(
-        package='ros_gz_bridge',
-        executable='parameter_bridge',
-        arguments=[
-            '/lidar/points/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked'
-        ],
-        remappings=[
-            ('/lidar/points/points', '/points_raw')
-        ],
-        output='screen',
-    )
-
-    laserscan_frame_fixer_node = Node(
-        package='ranger_mini_v3_gazebo',
-        executable='laserscan_frame_fixer.py',
-        name='laserscan_frame_fixer',
-        output='screen',
-        parameters=[
-            {'use_sim_time': True},
-            {'input_topic': '/scan_raw'},
-            {'output_topic': '/scan'},
-            {'target_frame': 'lidar_link'},
-        ],
-    )
-
-    pointcloud_frame_fixer_node = Node(
-        package='ranger_mini_v3_gazebo',
-        executable='pointcloud_frame_fixer.py',
-        name='pointcloud_frame_fixer',
-        output='screen',
-        parameters=[
-            {'use_sim_time': True},
-            {'input_topic': '/points_raw'},
-            {'output_topic': '/points'},
-            {'target_frame': 'lidar_link'},
-        ],
-    )
-
     return LaunchDescription([
         set_software_gl,
         set_gz_resource_path,
+
         gz_sim,
-        clock_bridge,
         robot_state_publisher_node,
+
+        clock_bridge,
         pose_bridge_raw,
-        gazebo_pose_to_odom_node,
-        cmd_vel_adapter_node,
         lidar_scan_bridge,
         lidar_pointcloud_bridge,
+
+        static_lidar_tf,
+
+        gazebo_pose_to_odom_node,
+        cmd_vel_adapter_node,
+
         laserscan_frame_fixer_node,
         pointcloud_frame_fixer_node,
+
         delayed_spawn,
         delayed_controller_start,
     ])

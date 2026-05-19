@@ -62,10 +62,18 @@
       <pose>0 6 1 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>14 0.25 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>14 0.25 2</size>
+            </box>
+          </geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>14 0.25 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>14 0.25 2</size>
+            </box>
+          </geometry>
           <material>
             <ambient>0.1 0.2 0.8 1</ambient>
             <diffuse>0.1 0.2 0.8 1</diffuse>
@@ -80,10 +88,18 @@
       <pose>-7 0 1 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>0.25 12 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>0.25 12 2</size>
+            </box>
+          </geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>0.25 12 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>0.25 12 2</size>
+            </box>
+          </geometry>
           <material>
             <ambient>0.1 0.2 0.8 1</ambient>
             <diffuse>0.1 0.2 0.8 1</diffuse>
@@ -98,10 +114,18 @@
       <pose>7 0 1 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>0.25 12 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>0.25 12 2</size>
+            </box>
+          </geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>0.25 12 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>0.25 12 2</size>
+            </box>
+          </geometry>
           <material>
             <ambient>0.1 0.2 0.8 1</ambient>
             <diffuse>0.1 0.2 0.8 1</diffuse>
@@ -116,10 +140,18 @@
       <pose>-4.5 -6 1 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>5 0.25 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>5 0.25 2</size>
+            </box>
+          </geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>5 0.25 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>5 0.25 2</size>
+            </box>
+          </geometry>
           <material>
             <ambient>0.1 0.2 0.8 1</ambient>
             <diffuse>0.1 0.2 0.8 1</diffuse>
@@ -134,10 +166,18 @@
       <pose>4.5 -6 1 0 0 0</pose>
       <link name="link">
         <collision name="collision">
-          <geometry><box><size>5 0.25 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>5 0.25 2</size>
+            </box>
+          </geometry>
         </collision>
         <visual name="visual">
-          <geometry><box><size>5 0.25 2</size></box></geometry>
+          <geometry>
+            <box>
+              <size>5 0.25 2</size>
+            </box>
+          </geometry>
           <material>
             <ambient>0.1 0.2 0.8 1</ambient>
             <diffuse>0.1 0.2 0.8 1</diffuse>
@@ -146,21 +186,61 @@
       </link>
     </model>
 
-    <!-- 单个障碍物 -->
+    <!-- 第一个障碍物：房间中间偏上位置，不靠墙 -->
     <model name="obstacle_box_1">
       <static>true</static>
-      <pose>5 6 0.5 0 0 0</pose>
+      <pose>0.8 2.8 0.5 0 0 0</pose>
       <link name="link">
+
         <collision name="collision">
-          <geometry><box><size>1 1 1</size></box></geometry>
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
         </collision>
+
         <visual name="visual">
-          <geometry><box><size>1 1 1</size></box></geometry>
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
           <material>
             <ambient>0.1 0.3 0.9 1</ambient>
             <diffuse>0.1 0.3 0.9 1</diffuse>
           </material>
         </visual>
+
+      </link>
+    </model>
+
+    <!-- 第二个障碍物：房间中间偏上位置，与第一个保持一定距离，不靠墙 -->
+    <model name="obstacle_box_2">
+      <static>true</static>
+      <pose>-1.0 3.8 0.5 0 0 0</pose>
+      <link name="link">
+
+        <collision name="collision">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+        </collision>
+
+        <visual name="visual">
+          <geometry>
+            <box>
+              <size>1 1 1</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.9 0.4 0.1 1</ambient>
+            <diffuse>0.9 0.4 0.1 1</diffuse>
+          </material>
+        </visual>
+
       </link>
     </model>
 
